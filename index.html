@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TUSS.IO | Борлуулалтын систем & Нэхэмжлэх</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- PDF үүсгэх сан -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        
+        :root {
+            --tuss-blue: #0047FF;
+            --tuss-dark: #00103D;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC;
+            color: #0F172A;
+        }
+
+        .custom-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #E2E8F0;
+            border-radius: 10px;
+            outline: none;
+        }
+
+        .custom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            background: var(--tuss-blue);
+            cursor: pointer;
+            border-radius: 50%;
+            border: 4px solid white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            transition: transform 0.2s;
+        }
+
+        .custom-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 16, 61, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            align-items: center; justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 2rem;
+            max-width: 850px; width: 100%;
+            position: relative;
+            max-height: 95vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* PDF capture area - Хоосон гарах алдааг засахын тулд style-ийг илүү найдвартай болгов */
+        #pdf-invoice-wrapper {
+            position: absolute;
+            left: -9999px;
+            top: -9999px;
+            width: 800px;
+            background: white;
+            padding: 0;
+            margin: 0;
+            visibility: visible;
+        }
+    </style>
+</head>
+<body class="antialiased text-left">
+
+    <div class="min-h-screen py-10 md:py-16 px-4">
+        <div class="max-w-6xl mx-auto">
+            
+            <!-- Logo & Brand Header -->
+            <header class="flex flex-col items-center mb-16">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="bg-[#0047FF] p-3 rounded-2xl shadow-xl shadow-blue-100">
+                        <i data-lucide="shield-check" class="text-white w-9 h-9"></i>
+                    </div>
+                    <h1 class="text-5xl font-black text-[#00103D] tracking-tighter uppercase italic">TUSS.IO</h1>
+                </div>
+                <div class="h-1.5 w-24 bg-[#0047FF] rounded-full mb-4"></div>
+                <h2 class="text-xl font-bold text-slate-400 uppercase tracking-[0.4em]">Борлуулалтын систем</h2>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                
+                <!-- Left Section: Sliders -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="bg-white rounded-[2.5rem] p-8 md:p-10 shadow-2xl shadow-slate-200/50 border border-slate-50">
+                        <h3 class="text-xl font-black mb-10 flex items-center gap-3 text-[#00103D]">
+                            <i data-lucide="sliders" class="text-[#0047FF] w-6 h-6"></i> Багцаа сонгоно уу
+                        </h3>
+
+                        <div class="space-y-12">
+                            <!-- Starter -->
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <button onclick="openPlanDetails('Starter')" class="flex items-center gap-2 group font-bold text-slate-700 hover:text-blue-600 transition-colors">
+                                        Starter (24,000₮) <i data-lucide="info" class="w-4 h-4 opacity-30"></i>
+                                    </button>
+                                    <span id="val-Starter" class="text-2xl font-black text-blue-600">0</span>
+                                </div>
+                                <input type="range" id="sld-Starter" min="0" max="500" value="0" class="custom-slider" oninput="update('Starter', this.value)">
+                            </div>
+
+                            <!-- Standard -->
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <button onclick="openPlanDetails('Standard')" class="flex items-center gap-2 group font-bold text-slate-700 hover:text-blue-600 transition-colors">
+                                        Standard (33,000₮) <i data-lucide="info" class="w-4 h-4 opacity-30"></i>
+                                    </button>
+                                    <span id="val-Standard" class="text-2xl font-black text-indigo-600">0</span>
+                                </div>
+                                <input type="range" id="sld-Standard" min="0" max="500" value="0" class="custom-slider" oninput="update('Standard', this.value)">
+                            </div>
+
+                            <!-- Premium -->
+                            <div class="space-y-4 p-6 rounded-3xl bg-blue-50/50 border border-blue-100 shadow-sm">
+                                <div class="flex justify-between items-center">
+                                    <button onclick="openPlanDetails('Premium')" class="flex items-center gap-2 group font-bold text-slate-700 hover:text-blue-600 transition-colors">
+                                        Premium (55,000₮) <span class="bg-blue-600 text-white text-[8px] px-1.5 py-0.5 rounded-full ml-1 uppercase font-black">Best Choice</span> <i data-lucide="info" class="w-4 h-4 opacity-30"></i>
+                                    </button>
+                                    <span id="val-Premium" class="text-2xl font-black text-blue-700">0</span>
+                                </div>
+                                <input type="range" id="sld-Premium" min="0" max="500" value="0" class="custom-slider" oninput="update('Premium', this.value)">
+                            </div>
+
+                            <!-- Compliance -->
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <button onclick="openPlanDetails('Compliance')" class="flex items-center gap-2 group font-bold text-slate-700 hover:text-blue-600 transition-colors">
+                                        Compliance (350,000₮) <i data-lucide="info" class="w-4 h-4 opacity-30"></i>
+                                    </button>
+                                    <span id="val-Compliance" class="text-2xl font-black text-purple-700">0</span>
+                                </div>
+                                <input type="range" id="sld-Compliance" min="0" max="100" value="0" class="custom-slider" oninput="update('Compliance', this.value)">
+                            </div>
+
+                            <!-- Duration -->
+                            <div class="pt-8 border-t border-slate-100 space-y-6">
+                                <div class="flex justify-between items-center text-left">
+                                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                        <i data-lucide="calendar" class="w-4 h-4 text-blue-600"></i> Гэрээний хугацаа:
+                                    </label>
+                                    <span id="val-Months" class="text-2xl font-black text-[#0047FF]">1 Сар</span>
+                                </div>
+                                <input type="range" id="sld-Months" min="1" max="24" value="1" class="custom-slider" oninput="update('Months', this.value)">
+                                <div class="flex justify-between text-[10px] text-slate-400 font-bold uppercase tracking-widest">
+                                    <span>1 Сар</span>
+                                    <span>12 Сар (-18%)</span>
+                                    <span>24 Сар</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Section: Summary & Action -->
+                <div class="lg:col-span-5">
+                    <div class="bg-[#00103D] text-white rounded-[3.5rem] p-10 md:p-12 sticky top-8 shadow-2xl shadow-blue-900/40 overflow-hidden flex flex-col min-h-[600px]">
+                        <div class="absolute top-0 right-0 w-48 h-48 bg-blue-500/10 blur-[80px] rounded-full pointer-events-none"></div>
+                        
+                        <h3 class="text-sm font-black mb-10 border-b border-white/5 pb-6 uppercase tracking-widest text-slate-500 text-center">Захиалгын нэгтгэл</h3>
+                        
+                        <div id="summary-container" class="space-y-4 mb-8">
+                            <p class="text-slate-500 text-center py-6 italic opacity-50">Багцаа сонгоно уу...</p>
+                        </div>
+
+                        <!-- Organization Info Inputs -->
+                        <div id="invoice-inputs" class="hidden space-y-4 mb-10 pt-8 border-t border-white/5 animate-in fade-in duration-500">
+                            <p class="text-[10px] font-black text-blue-400 uppercase tracking-[0.2em] mb-2">Нэхэмжлэл хүлээн авагчийн мэдээлэл</p>
+                            <input type="text" id="input-org" placeholder="Байгууллагын нэр" class="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-500 transition-all placeholder-slate-500 text-white">
+                            <input type="text" id="input-name" placeholder="Хэрэглэгчийн нэр" class="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-500 transition-all placeholder-slate-500 text-white">
+                        </div>
+
+                        <div class="mt-auto">
+                            <p class="text-blue-400 text-[11px] font-black uppercase tracking-[0.5em] mb-2 text-left">Нийт төлөх дүн</p>
+                            <div id="display-total" class="text-5xl font-black text-white tracking-tighter mb-10 leading-none text-left">0 ₮</div>
+                            
+                            <div id="action-area" class="space-y-3">
+                                <a id="btn-demo" href="https://www.tuss.io/get-demo" target="_blank" class="w-full bg-white/10 hover:bg-white/20 text-white font-black py-5 rounded-2xl transition-all flex items-center justify-center gap-3 text-lg">
+                                    Демо хүсэх <i data-lucide="external-link" class="w-5 h-5"></i>
+                                </a>
+                                <button id="btn-view" onclick="showInvoicePreview()" class="hidden w-full bg-white text-[#00103D] font-black py-5 rounded-2xl transition-all hover:bg-slate-100 flex items-center justify-center gap-3 text-lg">
+                                    Нэхэмжлэх харах <i data-lucide="eye" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+
+                            <div class="flex items-center justify-center gap-4 mt-8 opacity-60 hover:opacity-100 transition-opacity">
+                                <label class="flex items-center gap-2 cursor-pointer group">
+                                    <input type="checkbox" id="chk-vat" checked onchange="calculate()" class="w-4 h-4 rounded border-white/20 bg-transparent text-blue-600 focus:ring-0">
+                                    <span class="text-[10px] font-bold text-slate-400 group-hover:text-white transition-colors uppercase tracking-widest">НӨАТ 10% тооцох</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 p-6 rounded-[2rem] bg-white border border-slate-100 shadow-sm flex items-center gap-4">
+                        <i data-lucide="gift" class="w-6 h-6 text-emerald-600"></i>
+                        <p class="text-xs text-slate-600 font-bold leading-tight">Нийт <span id="display-guests" class="underline font-black text-emerald-600">0</span> зочин аккаунт ҮНЭГҮЙ.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Container -->
+    <div id="main-modal" class="modal-overlay" onclick="closeModal()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <button onclick="closeModal()" class="absolute top-8 right-8 p-3 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors text-slate-500 z-10">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+            <div id="modal-body" class="p-10 md:p-14 text-left"></div>
+        </div>
+    </div>
+
+    <!-- Hidden PDF Layout (Fixes the blank page issue) -->
+    <div id="pdf-invoice-wrapper">
+        <div id="pdf-content-to-capture" style="padding: 50px; background: white; color: #111;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 4px solid #0047FF; padding-bottom: 30px; margin-bottom: 40px;">
+                <div>
+                    <h1 style="color: #0047FF; font-size: 40px; font-weight: 900; margin: 0; letter-spacing: -1px;">TUSS.IO</h1>
+                    <p style="margin: 5px 0; font-size: 14px; color: #666; font-weight: 600;">Системчлэлийн Стратегийн Шийдэл</p>
+                </div>
+                <div style="text-align: right;">
+                    <h2 style="font-size: 30px; font-weight: 900; margin: 0; color: #111; letter-spacing: 2px;">НЭХЭМЖЛЭХ</h2>
+                    <p style="margin: 5px 0; font-size: 13px; color: #888;">Огноо: <span id="pdf-date"></span></p>
+                    <p style="margin: 0; font-size: 13px; color: #888;">Дугаар: <span id="pdf-inv-no"></span></p>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 50px; margin-bottom: 50px;">
+                <div style="text-align: left;">
+                    <h4 style="font-size: 11px; text-transform: uppercase; color: #999; margin-bottom: 12px; font-weight: 800; letter-spacing: 1px;">Илгээгч:</h4>
+                    <p style="margin: 0; font-weight: 800; font-size: 16px;">ТУС Солюшн ХХК</p>
+                    <p style="margin: 5px 0; font-size: 13px; color: #555;">Улаанбаатар хот, Сүхбаатар дүүрэг</p>
+                </div>
+                <div style="text-align: left;">
+                    <h4 style="font-size: 11px; text-transform: uppercase; color: #999; margin-bottom: 12px; font-weight: 800; letter-spacing: 1px;">Хүлээн авагч:</h4>
+                    <p id="pdf-org" style="margin: 0; font-weight: 800; font-size: 16px; color: #000;"></p>
+                    <p id="pdf-name" style="margin: 5px 0; font-size: 13px; color: #555;"></p>
+                </div>
+            </div>
+
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 40px; border: 1px solid #EEE;">
+                <thead>
+                    <tr style="background: #F8FAFC; border-bottom: 2px solid #0047FF;">
+                        <th style="padding: 15px; text-align: left; font-size: 12px; color: #111; font-weight: 800;">ҮЙЛЧИЛГЭЭНИЙ НЭР</th>
+                        <th style="padding: 15px; text-align: center; font-size: 12px; color: #111; font-weight: 800;">ТОО</th>
+                        <th style="padding: 15px; text-align: right; font-size: 12px; color: #111; font-weight: 800;">НЭГЖ ҮНЭ</th>
+                        <th style="padding: 15px; text-align: right; font-size: 12px; color: #111; font-weight: 800;">НИЙТ</th>
+                    </tr>
+                </thead>
+                <tbody id="pdf-table-items"></tbody>
+            </table>
+
+            <div style="margin-left: auto; width: 340px; border-top: 1px solid #EEE; padding-top: 20px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px;">
+                    <span style="color: #666;">Суурь дүн:</span> <span id="pdf-raw-total" style="font-weight: 600;"></span>
+                </div>
+                <div id="pdf-vol-disc-row" style="display: none; justify-content: space-between; margin-bottom: 10px; font-size: 14px; color: #059669;">
+                    <span style="font-weight: 600;">Олон хэрэглэгчийн хөнгөлөлт:</span> <span id="pdf-vol-disc" style="font-weight: 800;"></span>
+                </div>
+                <div id="pdf-year-disc-row" style="display: none; justify-content: space-between; margin-bottom: 10px; font-size: 14px; color: #059669;">
+                    <span style="font-weight: 600;">Хугацааны хөнгөлөлт (-18%):</span> <span id="pdf-year-disc" style="font-weight: 800;"></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px;">
+                    <span style="color: #666;">НӨАТ (10%):</span> <span id="pdf-vat-total" style="font-weight: 600;"></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; border-top: 4px solid #0047FF; padding-top: 15px; margin-top: 15px;">
+                    <span style="font-weight: 900; font-size: 22px; color: #0047FF;">НИЙТ ТӨЛӨХ:</span>
+                    <span id="pdf-grand-total" style="font-weight: 900; font-size: 22px; color: #0047FF;"></span>
+                </div>
+            </div>
+
+            <div style="margin-top: 100px; text-align: center; color: #AAA; font-size: 11px; border-top: 1px dashed #DDD; padding-top: 30px;">
+                TUSS.IO систем - Стратегийн зөв сонголт. Байгууллагын бүтээмжийг нэмэгдүүлэх цогц шийдэл.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const PRICES = { Starter: 24000, Standard: 33000, Premium: 55000, Compliance: 350000 };
+        const state = { Starter: 0, Standard: 0, Premium: 0, Compliance: 0, Months: 1 };
+
+        const DETAILS = {
+            Starter: { icon: "rocket", title: "Starter", desc: "Ажлаа системчилж эхлэх суурь.", features: ["Ажил модуль", "7 хоног модуль", "Профайл", "Дурын 1 модуль"] },
+            Standard: { icon: "sparkles", title: "Standard", desc: "Өсөлтөд тэмүүлж буй компаниудад.", features: ["OKR модуль", "HR модуль", "Оношилгоо", "Dashboard"] },
+            Premium: { icon: "zap", title: "Premium", desc: "Цогц системчлэл & Зөвлөх үйлчилгээ.", features: ["Бүх модулиуд", "Чанартай зөвлөх", "AI Чатбот", "Эрхийн тохиргоо"] },
+            Compliance: { icon: "shield-check", title: "Compliance", desc: "Эрсдлийн менежмент & AI.", features: ["Эрсдлийн удирдлага", "AI GAP шинжилгээ", "API холболт", "Комплаенс"] }
+        };
+
+        function update(key, val) {
+            state[key] = parseInt(val);
+            const label = document.getElementById(`val-${key}`);
+            if (label) {
+                if (key === 'Months') {
+                    const years = val / 12;
+                    if (val < 12) {
+                        label.innerText = val + ' Сар';
+                    } else {
+                        // Fix for long fractional year decimals (1.5833... -> 1.6)
+                        label.innerText = (years % 1 === 0 ? years.toFixed(0) : years.toFixed(1)) + ' Жил';
+                    }
+                } else label.innerText = val;
+            }
+            calculate();
+        }
+
+        function calculate() {
+            const container = document.getElementById('summary-container');
+            const guestsEl = document.getElementById('display-guests');
+            const totalEl = document.getElementById('display-total');
+            const inputs = document.getElementById('invoice-inputs');
+            
+            if (!container) return;
+            container.innerHTML = '';
+            
+            let rawTotal = 0;
+            let totalAccounts = 0;
+            let hasSelection = false;
+
+            ['Starter', 'Standard', 'Premium', 'Compliance'].forEach(p => {
+                if (state[p] > 0) {
+                    const lineTotal = state[p] * PRICES[p] * state.Months;
+                    rawTotal += lineTotal;
+                    totalAccounts += state[p];
+                    hasSelection = true;
+                    container.innerHTML += `
+                        <div class="flex justify-between items-center text-sm font-medium animate-in slide-in-from-right-2 duration-300">
+                            <span class="text-slate-400 flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-blue-500"></div> ${p} (${state[p]} акк):</span>
+                            <span class="font-mono text-white">${format(lineTotal)}</span>
+                        </div>`;
+                }
+            });
+
+            const btnDemo = document.getElementById('btn-demo');
+            const btnView = document.getElementById('btn-view');
+
+            if (!hasSelection) {
+                container.innerHTML = '<p class="text-slate-500 text-center py-6 italic opacity-50 text-xs">Багцаа сонгоно уу...</p>';
+                if (inputs) inputs.classList.add('hidden');
+                if (btnDemo) btnDemo.classList.remove('hidden');
+                if (btnView) btnView.classList.add('hidden');
+                if (totalEl) totalEl.innerText = '0 ₮';
+                if (guestsEl) guestsEl.innerText = '0';
+                return;
+            }
+
+            if (inputs) inputs.classList.remove('hidden');
+            if (btnDemo) btnDemo.classList.add('hidden');
+            if (btnView) btnView.classList.remove('hidden');
+
+            // 1. Олон хэрэглэгчийн хөнгөлөлт (100+, 200+, 300+)
+            let volRate = 0;
+            if (totalAccounts >= 300) volRate = 0.30;
+            else if (totalAccounts >= 200) volRate = 0.20;
+            else if (totalAccounts >= 100) volRate = 0.10;
+
+            const volDiscount = rawTotal * volRate;
+            let subTotalAfterVol = rawTotal - volDiscount;
+
+            // 2. Хугацааны хөнгөлөлт (12+ сар бол жилийн 18%)
+            let yearRate = state.Months >= 12 ? 0.18 : 0;
+            const yearDiscount = subTotalAfterVol * yearRate;
+            let subTotalFinal = subTotalAfterVol - yearDiscount;
+
+            const isVat = document.getElementById('chk-vat').checked;
+            const vatAmt = isVat ? subTotalFinal * 0.1 : 0;
+            const finalTotal = subTotalFinal + vatAmt;
+
+            if (volDiscount > 0) {
+                container.innerHTML += `<div class="flex justify-between items-center p-3 bg-blue-500/10 rounded-xl border border-blue-500/20 mt-2"><span class="text-blue-400 text-[10px] font-black uppercase tracking-widest">Олон хэрэглэгчийн хөнгөлөлт (-${volRate*100}%):</span><span class="font-mono text-blue-400 font-bold">-${format(volDiscount)}</span></div>`;
+            }
+            if (yearDiscount > 0) {
+                container.innerHTML += `<div class="flex justify-between items-center p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 mt-2"><span class="text-emerald-400 text-[10px] font-black uppercase tracking-widest">Хугацаа (-18%):</span><span class="font-mono text-emerald-400 font-bold">-${format(yearDiscount)}</span></div>`;
+            }
+
+            if (totalEl) totalEl.innerText = format(finalTotal);
+            if (guestsEl) guestsEl.innerText = totalAccounts;
+
+            lucide.createIcons();
+            return { rawTotal, volDiscount, volRate, yearDiscount, vatAmt, finalTotal, totalAccounts };
+        }
+
+        function format(v) { return new Intl.NumberFormat('mn-MN').format(Math.round(v)) + ' ₮'; }
+
+        function showInvoicePreview() {
+            const org = document.getElementById('input-org').value || "Байгууллагын нэр";
+            const name = document.getElementById('input-name').value || "Хэрэглэгчийн нэр";
+            const data = calculate();
+            const body = document.getElementById('modal-body');
+            
+            let tableHtml = '';
+            ['Starter', 'Standard', 'Premium', 'Compliance'].forEach(p => {
+                if (state[p] > 0) {
+                    tableHtml += `
+                        <div class="flex justify-between py-3 border-b border-slate-100 text-left">
+                            <span class="text-sm font-medium text-slate-600">${p} багц (${state[p]} x ${state.Months} сар)</span>
+                            <span class="font-bold text-slate-900 font-mono">${format(state[p] * PRICES[p] * state.Months)}</span>
+                        </div>`;
+                }
+            });
+
+            body.innerHTML = `
+                <div class="border-b-4 border-blue-600 pb-6 mb-8 flex justify-between items-end text-left">
+                    <div class="text-left">
+                        <h2 class="text-4xl font-black text-[#00103D]">НЭХЭМЖЛЭХ</h2>
+                        <p class="text-blue-600 font-bold uppercase text-[10px] tracking-[0.2em] mt-1">Preview Mode</p>
+                    </div>
+                    <div class="text-right"><p class="text-xs text-slate-400 font-bold">${new Date().toLocaleDateString('mn-MN')}</p></div>
+                </div>
+                <div class="grid grid-cols-2 gap-10 mb-10 text-left">
+                    <div><p class="text-[10px] uppercase text-slate-400 font-black mb-2 tracking-widest">Хүлээн авагч:</p><p class="text-lg font-black text-slate-800">${org}</p><p class="text-sm text-slate-500">${name}</p></div>
+                    <div class="text-right"><p class="text-[10px] uppercase text-slate-400 font-black mb-2 tracking-widest">Илгээгч:</p><p class="text-lg font-black text-slate-800 uppercase">TUSS.IO</p></div>
+                </div>
+                <div class="mb-10 text-left">${tableHtml}</div>
+                <div class="bg-slate-50 p-8 rounded-[2.5rem] space-y-4 text-left">
+                    <div class="flex justify-between text-sm"><span>Суурь дүн:</span><span class="font-bold">${format(data.rawTotal)}</span></div>
+                    ${data.volDiscount > 0 ? `<div class="flex justify-between text-sm text-blue-600"><span>Олон хэрэглэгчийн хөнгөлөлт:</span><span class="font-bold">-${format(data.volDiscount)}</span></div>` : ''}
+                    ${data.yearDiscount > 0 ? `<div class="flex justify-between text-sm text-emerald-600"><span>Хугацааны хөнгөлөлт:</span><span class="font-bold">-${format(data.yearDiscount)}</span></div>` : ''}
+                    <div class="flex justify-between text-sm"><span>НӨАТ (10%):</span><span class="font-bold">${format(data.vatAmt)}</span></div>
+                    <div class="flex justify-between text-2xl font-black text-blue-600 pt-4 border-t border-blue-100 uppercase tracking-tighter">
+                        <span>НИЙТ ТӨЛӨХ:</span>
+                        <span>${format(data.finalTotal)}</span>
+                    </div>
+                </div>
+                <button onclick="downloadInvoicePDF()" class="w-full mt-10 bg-blue-600 hover:bg-blue-700 text-white py-5 rounded-2xl font-black shadow-xl flex items-center justify-center gap-3 active:scale-95 transition-all">
+                    PDF ТАТАХ АВАХ <i data-lucide="download" class="w-5 h-5"></i>
+                </button>
+            `;
+            lucide.createIcons();
+            document.getElementById('main-modal').style.display = 'flex';
+        }
+
+        async function downloadInvoicePDF() {
+            const org = document.getElementById('input-org').value || "Customer";
+            const name = document.getElementById('input-name').value || "User";
+            const data = calculate();
+
+            // Populate Hidden Template (The invisible area used by html2pdf)
+            document.getElementById('pdf-date').innerText = new Date().toLocaleDateString('mn-MN');
+            document.getElementById('pdf-inv-no').innerText = "INV-" + Date.now().toString().slice(-6);
+            document.getElementById('pdf-org').innerText = org;
+            document.getElementById('pdf-name').innerText = name;
+            document.getElementById('pdf-raw-total').innerText = format(data.rawTotal);
+            
+            const volRow = document.getElementById('pdf-vol-disc-row');
+            if(data.volDiscount > 0) {
+                volRow.style.display = 'flex';
+                document.getElementById('pdf-vol-disc').innerText = `-${format(data.volDiscount)}`;
+            } else volRow.style.display = 'none';
+
+            const yearRow = document.getElementById('pdf-year-disc-row');
+            if(data.yearDiscount > 0) {
+                yearRow.style.display = 'flex';
+                document.getElementById('pdf-year-disc').innerText = `-${format(data.yearDiscount)}`;
+            } else yearRow.style.display = 'none';
+
+            document.getElementById('pdf-vat-total').innerText = format(data.vatAmt);
+            document.getElementById('pdf-grand-total').innerText = format(data.finalTotal);
+
+            const tableBody = document.getElementById('pdf-table-items');
+            tableBody.innerHTML = '';
+            ['Starter', 'Standard', 'Premium', 'Compliance'].forEach(p => {
+                if (state[p] > 0) {
+                    tableBody.innerHTML += `
+                        <tr style="border-bottom: 1px solid #F1F5F9;">
+                            <td style="padding: 18px; font-size: 13px; font-weight: 700; text-align: left;">${p} систем ашиглалт</td>
+                            <td style="padding: 18px; text-align: center; font-size: 13px;">${state[p]} x ${state.Months} сар</td>
+                            <td style="padding: 18px; text-align: right; font-size: 13px;">${format(PRICES[p])}</td>
+                            <td style="padding: 18px; text-align: right; font-size: 13px; font-weight: 900;">${format(state[p] * PRICES[p] * state.Months)}</td>
+                        </tr>`;
+                }
+            });
+
+            // html2pdf - Fixed capture logic
+            const element = document.getElementById('pdf-content-to-capture');
+            const opt = {
+                margin: 0,
+                filename: `Invoice_${org.replace(/\s+/g, '_')}.pdf`,
+                image: { type: 'jpeg', quality: 1 },
+                html2canvas: { scale: 3, useCORS: true, letterRendering: true, scrollY: 0 },
+                jsPDF: { unit: 'pt', format: 'a4', orientation: 'portrait' }
+            };
+
+            try {
+                await html2pdf().set(opt).from(element).save();
+                closeModal();
+            } catch (err) {
+                console.error("PDF generation failed:", err);
+            }
+        }
+
+        function openPlanDetails(p) {
+            const d = DETAILS[p];
+            const body = document.getElementById('modal-body');
+            body.innerHTML = `
+                <div class="flex items-center gap-6 mb-10 text-left text-[#111]">
+                    <div class="p-5 bg-slate-50 rounded-3xl border border-slate-100 shadow-sm"><i data-lucide="${d.icon}" class="w-10 h-10 text-blue-600"></i></div>
+                    <div><h3 class="text-4xl font-black text-[#00103D] tracking-tight">${d.title}</h3><p class="text-blue-600 font-bold text-xs uppercase mt-1 tracking-widest">${d.desc}</p></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                    ${d.features.map(f => `<div class="p-5 bg-slate-50 border border-slate-100 rounded-2xl flex items-center gap-4 group hover:border-blue-300 transition-colors"><i data-lucide="check-circle" class="text-blue-600 w-5 h-5"></i><span class="font-bold text-slate-800 text-sm">${f}</span></div>`).join('')}
+                </div>`;
+            lucide.createIcons();
+            document.getElementById('main-modal').style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('main-modal').style.display = 'none'; }
+        window.onload = () => { lucide.createIcons(); calculate(); }
+    </script>
+</body>
+</html>
