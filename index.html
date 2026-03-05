@@ -203,6 +203,9 @@
                                 <button id="btn-view" onclick="showInvoicePreview()" class="hidden w-full bg-white text-[#00103D] font-black py-5 rounded-2xl transition-all hover:bg-slate-100 flex items-center justify-center gap-3 text-lg">
                                     Нэхэмжлэх харах <i data-lucide="eye" class="w-5 h-5"></i>
                                 </button>
+                                <button id="btn-download" onclick="downloadInvoicePDF()" class="hidden w-full bg-[#0047FF] hover:bg-blue-500 text-white font-black py-5 rounded-2xl transition-all shadow-xl shadow-blue-600/20 flex items-center justify-center gap-3 text-lg transform active:scale-95">
+                                    PDF Татах <i data-lucide="download" class="w-5 h-5"></i>
+                                </button>
                             </div>
 
                             <div class="flex items-center justify-center gap-4 mt-8 opacity-60 hover:opacity-100 transition-opacity">
@@ -229,7 +232,7 @@
             <button onclick="closeModal()" class="absolute top-8 right-8 p-3 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors text-slate-500 z-10">
                 <i data-lucide="x" class="w-6 h-6"></i>
             </button>
-            <div id="modal-body" class="p-10 md:p-14 text-left"></div>
+            <div id="modal-body" class="p-10 md:p-14"></div>
         </div>
     </div>
 
@@ -252,7 +255,7 @@
                 <div style="text-align: left;">
                     <h4 style="font-size: 11px; text-transform: uppercase; color: #999; margin-bottom: 12px; font-weight: 800; letter-spacing: 1px;">Илгээгч:</h4>
                     <p style="margin: 0; font-weight: 800; font-size: 16px;">ТУС Солюшн ХХК</p>
-                    <p style="margin: 5px 0; font-size: 13px; color: #555;">Улаанбаатар хот, Сүхбаатар дүүрэг</p>
+                    <p style="margin: 5px 0; font-size: 13px; color: #555;">16-р хороо, Амарсанаагийн гудамж 12/1, <br>Колорадо бизнес төв, 308 тоот</p>
                 </div>
                 <div style="text-align: left;">
                     <h4 style="font-size: 11px; text-transform: uppercase; color: #999; margin-bottom: 12px; font-weight: 800; letter-spacing: 1px;">Хүлээн авагч:</h4>
@@ -306,7 +309,7 @@
             Starter: { icon: "rocket", title: "Starter", desc: "Ажлаа системчилж эхлэх суурь.", features: ["Ажил модуль", "7 хоног модуль", "Профайл", "Дурын 1 модуль"] },
             Standard: { icon: "sparkles", title: "Standard", desc: "Өсөлтөд тэмүүлж буй компаниудад.", features: ["OKR модуль", "HR модуль", "Оношилгоо", "Dashboard"] },
             Premium: { icon: "zap", title: "Premium", desc: "Цогц системчлэл & Зөвлөх үйлчилгээ.", features: ["Бүх модулиуд", "Чанартай зөвлөх", "AI Чатбот", "Эрхийн тохиргоо"] },
-            Compliance: { icon: "shield-check", title: "Compliance", desc: "Эрсдлийн менежмент & AI.", features: ["Эрсдлийн удирдлага", "AI GAP шинжилгээ", "API холболт", "Комплаенс"] }
+            Compliance: { icon: "shield-check", title: "Compliance", desc: "Эрсдлийн удирдлага & AI.", features: ["Эрсдлийн удирдлага", "AI GAP шинжилгээ", "API холболт", "Комплаенс"] }
         };
 
         function update(key, val) {
@@ -314,14 +317,22 @@
             const label = document.getElementById(`val-${key}`);
             if (label) {
                 if (key === 'Months') {
+                    // Rounding logic for year display
                     const years = val / 12;
                     if (val < 12) {
                         label.innerText = val + ' Сар';
+                    } else if (val == 12) {
+                        label.innerText = '1 Жил';
+                    } else if (val == 24) {
+                        label.innerText = '2 Жил';
                     } else {
-                        // Fix for long fractional year decimals (1.5833... -> 1.6)
-                        label.innerText = (years % 1 === 0 ? years.toFixed(0) : years.toFixed(1)) + ' Жил';
+                        const y = Math.floor(years);
+                        const m = val % 12;
+                        label.innerText = m > 0 ? `${y} Жил ${m} Сар` : `${y} Жил`;
                     }
-                } else label.innerText = val;
+                } else {
+                    label.innerText = val;
+                }
             }
             calculate();
         }
@@ -346,21 +357,24 @@
                     totalAccounts += state[p];
                     hasSelection = true;
                     container.innerHTML += `
-                        <div class="flex justify-between items-center text-sm font-medium animate-in slide-in-from-right-2 duration-300">
+                        <div class="flex justify-between items-center text-sm font-medium animate-in slide-in-from-right-2">
                             <span class="text-slate-400 flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-blue-500"></div> ${p} (${state[p]} акк):</span>
                             <span class="font-mono text-white">${format(lineTotal)}</span>
                         </div>`;
                 }
             });
 
+            // UI guard for classList calls
             const btnDemo = document.getElementById('btn-demo');
             const btnView = document.getElementById('btn-view');
+            const btnDown = document.getElementById('btn-download');
 
             if (!hasSelection) {
-                container.innerHTML = '<p class="text-slate-500 text-center py-6 italic opacity-50 text-xs">Багцаа сонгоно уу...</p>';
+                container.innerHTML = '<p class="text-slate-500 text-center py-6 italic opacity-50">Багцаа сонгоно уу...</p>';
                 if (inputs) inputs.classList.add('hidden');
                 if (btnDemo) btnDemo.classList.remove('hidden');
                 if (btnView) btnView.classList.add('hidden');
+                if (btnDown) btnDown.classList.add('hidden');
                 if (totalEl) totalEl.innerText = '0 ₮';
                 if (guestsEl) guestsEl.innerText = '0';
                 return;
@@ -369,8 +383,9 @@
             if (inputs) inputs.classList.remove('hidden');
             if (btnDemo) btnDemo.classList.add('hidden');
             if (btnView) btnView.classList.remove('hidden');
+            if (btnDown) btnDown.classList.remove('hidden');
 
-            // 1. Олон хэрэглэгчийн хөнгөлөлт (100+, 200+, 300+)
+            // Шатлалт хөнгөлөлт
             let volRate = 0;
             if (totalAccounts >= 300) volRate = 0.30;
             else if (totalAccounts >= 200) volRate = 0.20;
@@ -379,13 +394,13 @@
             const volDiscount = rawTotal * volRate;
             let subTotalAfterVol = rawTotal - volDiscount;
 
-            // 2. Хугацааны хөнгөлөлт (12+ сар бол жилийн 18%)
+            // Хугацааны хөнгөлөлт (12+ сар)
             let yearRate = state.Months >= 12 ? 0.18 : 0;
             const yearDiscount = subTotalAfterVol * yearRate;
             let subTotalFinal = subTotalAfterVol - yearDiscount;
 
-            const isVat = document.getElementById('chk-vat').checked;
-            const vatAmt = isVat ? subTotalFinal * 0.1 : 0;
+            const chkVat = document.getElementById('chk-vat');
+            const vatAmt = (chkVat && chkVat.checked) ? subTotalFinal * 0.1 : 0;
             const finalTotal = subTotalFinal + vatAmt;
 
             if (volDiscount > 0) {
@@ -410,31 +425,32 @@
             const data = calculate();
             const body = document.getElementById('modal-body');
             
-            let tableHtml = '';
+            let itemsHtml = '';
             ['Starter', 'Standard', 'Premium', 'Compliance'].forEach(p => {
                 if (state[p] > 0) {
-                    tableHtml += `
-                        <div class="flex justify-between py-3 border-b border-slate-100 text-left">
-                            <span class="text-sm font-medium text-slate-600">${p} багц (${state[p]} x ${state.Months} сар)</span>
-                            <span class="font-bold text-slate-900 font-mono">${format(state[p] * PRICES[p] * state.Months)}</span>
-                        </div>`;
+                    itemsHtml += `<div class="flex justify-between py-3 border-b border-slate-100 text-left"><span class="text-sm font-medium text-slate-600">${p} багц (${state[p]} x ${state.Months} сар)</span><span class="font-bold text-slate-900">${format(state[p] * PRICES[p] * state.Months)}</span></div>`;
                 }
             });
 
             body.innerHTML = `
-                <div class="border-b-4 border-blue-600 pb-6 mb-8 flex justify-between items-end text-left">
-                    <div class="text-left">
-                        <h2 class="text-4xl font-black text-[#00103D]">НЭХЭМЖЛЭХ</h2>
-                        <p class="text-blue-600 font-bold uppercase text-[10px] tracking-[0.2em] mt-1">Preview Mode</p>
-                    </div>
+                <div class="border-b-4 border-blue-600 pb-6 mb-8 flex justify-between items-end">
+                    <div class="text-left"><h2 class="text-4xl font-black text-[#00103D]">НЭХЭМЖЛЭХ</h2><p class="text-blue-600 font-bold uppercase text-xs tracking-widest mt-1">Урьдчилсан харагдац</p></div>
                     <div class="text-right"><p class="text-xs text-slate-400 font-bold">${new Date().toLocaleDateString('mn-MN')}</p></div>
                 </div>
-                <div class="grid grid-cols-2 gap-10 mb-10 text-left">
-                    <div><p class="text-[10px] uppercase text-slate-400 font-black mb-2 tracking-widest">Хүлээн авагч:</p><p class="text-lg font-black text-slate-800">${org}</p><p class="text-sm text-slate-500">${name}</p></div>
-                    <div class="text-right"><p class="text-[10px] uppercase text-slate-400 font-black mb-2 tracking-widest">Илгээгч:</p><p class="text-lg font-black text-slate-800 uppercase">TUSS.IO</p></div>
+                <div class="grid grid-cols-2 gap-10 mb-10 text-left text-[#111]">
+                    <div>
+                        <p class="text-[10px] uppercase text-slate-400 font-black mb-2 tracking-widest">Хүлээн авагч:</p>
+                        <p class="text-lg font-black">${org}</p>
+                        <p class="text-sm text-slate-500">${name}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[10px] uppercase text-slate-400 font-black mb-2 tracking-widest">Илгээгч:</p>
+                        <p class="text-lg font-black">ТУС Солюшн ХХК</p>
+                        <p class="text-xs text-slate-500 leading-tight">16-р хороо, Амарсанаагийн гудамж 12/1, <br>Колорадо бизнес төв, 308 тоот</p>
+                    </div>
                 </div>
-                <div class="mb-10 text-left">${tableHtml}</div>
-                <div class="bg-slate-50 p-8 rounded-[2.5rem] space-y-4 text-left">
+                <div class="mb-10 text-left text-[#111]">${itemsHtml}</div>
+                <div class="bg-slate-50 p-8 rounded-[2.5rem] space-y-4 text-left text-[#111]">
                     <div class="flex justify-between text-sm"><span>Суурь дүн:</span><span class="font-bold">${format(data.rawTotal)}</span></div>
                     ${data.volDiscount > 0 ? `<div class="flex justify-between text-sm text-blue-600"><span>Олон хэрэглэгчийн хөнгөлөлт:</span><span class="font-bold">-${format(data.volDiscount)}</span></div>` : ''}
                     ${data.yearDiscount > 0 ? `<div class="flex justify-between text-sm text-emerald-600"><span>Хугацааны хөнгөлөлт:</span><span class="font-bold">-${format(data.yearDiscount)}</span></div>` : ''}
